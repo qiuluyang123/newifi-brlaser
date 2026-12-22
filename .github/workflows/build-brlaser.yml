@@ -1,0 +1,27 @@
+name: Build brlaser for ImmortalWrt 25.12.2 mt7621
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake zstd cups-ppdc git curl
+
+      - name: Build brlaser .apk
+        run: sh build-brlaser.sh "$HOME/brlaser-build"
+
+      - name: Upload brlaser apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: brlaser-mipsel_24kc
+          path: |
+            $HOME/brlaser-build/**/bin/packages/**/brlaser*.apk
+          if-no-files-found: error
