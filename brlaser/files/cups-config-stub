@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stub to satisfy find_program(CUPS_CONFIG) in brlaser's CMakeLists.txt.
+# All actual CUPS paths/flags/libs are supplied via CMAKE_OPTIONS in Makefile.
+exit 0

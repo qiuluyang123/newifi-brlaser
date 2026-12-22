@@ -1,0 +1,4 @@
+#!/bin/sh
+# Ensure CUPS raster filter is executable (first-boot uci-default)
+chmod 0755 /usr/lib/cups/filter/rastertobrlaser 2>/dev/null
+exit 0
