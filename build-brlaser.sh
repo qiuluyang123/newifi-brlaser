@@ -36,30 +36,29 @@ mkdir -p package/brlaser
 cp -r "$PKG_DIR"/. package/brlaser/
 chmod +x package/brlaser/files/cups-config-stub package/brlaser/files/brlaser-set-cups-filter-permission
 
-echo "=== 4. Prepare SDK (feeds + defconfig) ==="
+echo "=== 4. Prepare SDK feeds (TARGETED install, NOT 'install -a') ==="
 ./scripts/feeds update -a
-./scripts/feeds install -a
+# IMPORTANT: Do NOT run "./scripts/feeds install -a". That symlinks EVERY feed
+# package into package/feeds/, and ImmortalWrt 25.12.2 has several packages with
+# broken Kconfig self-referential DEPENDS / select loops (nginx-mod-*, rsyslog,
+# qemu, gensio, asterisk, ...). make defconfig/oldconfig then aborts with
+# "recursive dependency detected!", and the aborted config step also leaves
+# tmp/.packagedeps unbuilt so "make package/libcups/compile" reports
+# "No rule to make target".
+# Instead, install ONLY libcups: feeds install <name> recursively installs just
+# that package's build/runtime dependency closure, none of which are the broken
+# packages above. libcups provides cups/raster.h + libcupsimage.so for brlaser.
+./scripts/feeds install libcups libcupsimage
 
-# WORKAROUND: ImmortalWrt 25.12.2's net/nginx feed defines nginx-mod-* packages
-# with self-referential DEPENDS (e.g. "PACKAGE_nginx-mod-njs depends on
-# PACKAGE_nginx-mod-njs"), which makes Kconfig abort with "recursive dependency
-# detected!" while generating tmp/.config-package.in during make defconfig /
-# oldconfig. We don't need nginx at all for brlaser, so remove the offending
-# feed symlink(s) before running defconfig. This leaves libcups and all other
-# packages intact.
-echo "--- Remove nginx feed symlinks (Kconfig recursive-dependency workaround) ---"
-find package/feeds -maxdepth 2 -type l \( -name 'nginx*' -o -lname '*/net/nginx' \) -print -delete || true
-
+echo "=== 5. Select brlaser and resolve all +DEPENDS via make defconfig ==="
+# The SDK ships a preconfigured .config. Enabling CONFIG_PACKAGE_brlaser makes
+# Kconfig 'select' its +DEPENDS (libcupsimage, libcups, libstdcpp, plus their
+# transitive library deps) automatically.
+grep -q '^CONFIG_PACKAGE_brlaser=y' .config || echo 'CONFIG_PACKAGE_brlaser=y' >> .config
 make defconfig
 
-echo "=== 5. Prebuild CUPS deps so staging headers/libs are ready ==="
-# Build libcups (provides cups/raster.h + libcupsimage.so in staging_dir) and
-# its own dependencies first. -j1 V=s keeps the log readable on failure.
-make -j1 V=s package/libcups/compile
-make -j1 V=s package/libcupsimage/compile
-
-echo "=== 6. Compile brlaser ==="
-make -j1 V=s package/brlaser/compile
+echo "=== 6. Build brlaser + its dependency closure ==="
+make -j$(nproc)
 
 echo "=== 7. Locate output apk ==="
 find bin -name 'brlaser*.apk' -print
