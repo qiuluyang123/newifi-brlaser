@@ -58,7 +58,7 @@ grep -q '^CONFIG_PACKAGE_brlaser=y' .config || echo 'CONFIG_PACKAGE_brlaser=y' >
 make defconfig
 
 echo "=== 6. Build brlaser + its dependency closure ==="
-make -j$(nproc)
+make -j$(nproc) || make package/brlaser/compile -j1 V=sc
 
 echo "=== 7. Locate output apk ==="
 find bin -name 'brlaser*.apk' -print
