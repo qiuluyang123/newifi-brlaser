@@ -18,10 +18,19 @@ jobs:
       - name: Build brlaser .apk
         run: sh build-brlaser.sh "$HOME/brlaser-build"
 
+      - name: Collect brlaser artifacts
+        run: |
+          set -e
+          rm -rf artifacts
+          mkdir -p artifacts
+          echo "=== Searching SDK bin outputs ==="
+          find "$HOME/brlaser-build" -path '*/bin/*' -type f | sort
+          find "$HOME/brlaser-build" -path '*/bin/*' -type f \( -name '*brlaser*.apk' -o -name 'apk.manifest' -o -name 'Packages*' \) -exec cp -fv {} artifacts/ \;
+          ls -la artifacts
+
       - name: Upload brlaser apk artifact
         uses: actions/upload-artifact@v4
         with:
           name: brlaser-mipsel_24kc
-          path: |
-            $HOME/brlaser-build/**/bin/packages/**/brlaser*.apk
+          path: artifacts/*
           if-no-files-found: error
