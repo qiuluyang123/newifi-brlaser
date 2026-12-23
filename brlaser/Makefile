@@ -28,6 +28,7 @@ include $(INCLUDE_DIR)/cmake.mk
 # ImmortalWrt's libcups does NOT ship cups-config, so we supply all values
 # explicitly via CMake cache variables and a harmless stub for CUPS_CONFIG.
 CMAKE_OPTIONS += \
+	-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
 	-DCUPS_CONFIG=$(CURDIR)/files/cups-config-stub \
 	-DCUPS_DATA_DIR=/usr/share/cups \
 	-DCUPS_SERVER_BIN=/usr/lib/cups \
